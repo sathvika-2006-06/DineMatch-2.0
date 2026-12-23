@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Your Preferences | DineMatch</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<nav class="navbar dm-navbar"><div class="container py-2"><a class="brand" href="/"><span class="brand-icon">🍽️</span>DineMatch</a><div class="small text-muted">{{ current_members }} / {{ total_members }} joined</div></div></nav>
+<main class="page-shell"><div class="container"><div class="page-header text-center"><div class="hero-badge mb-3">STEP 02 · YOUR TASTE</div><h1>What are you craving?</h1><p>Tell us what you like. We'll find the best match for <strong>{{ group_name }}</strong>.</p></div>
+<div class="glass-card"><div class="card-body-xl"><form id="preferencesForm">
+<div class="mb-5"><label class="form-label">🍴 Cuisine type</label><div class="option-grid">
+{% for option in cuisine_options %}<div class="option-item"><input type="checkbox" class="cuisine" value="{{ option }}" id="cuisine_{{ loop.index }}"><label for="cuisine_{{ loop.index }}">{{ option }}</label></div>{% endfor %}
+</div></div>
+<div class="mb-5"><label class="form-label">🌶️ Taste</label><div class="option-grid">
+{% for option in ['Spicy','Medium Spicy','Mild','Sweet','No Preference'] %}<div class="option-item"><input type="radio" name="taste-option" value="{{ option }}" id="taste_{{ loop.index }}"><label for="taste_{{ loop.index }}">{{ option }}</label></div>{% endfor %}
+</div></div>
+<div class="mb-5"><label class="form-label">🥗 Dietary Preference</label><div class="option-grid">
+{% for option in ['Vegetarian','Non-Vegetarian','Vegan','Eggitarian','No Preference'] %}<div class="option-item"><input type="radio" name="dietary-option" value="{{ option }}" id="dietary_{{ loop.index }}"><label for="dietary_{{ loop.index }}">{{ option }}</label></div>{% endfor %}
+</div></div>
+<div class="mb-5"><label class="form-label">💰 Budget per Person</label><div class="option-grid">
+{% for value, label in [('under-200','Under ₹200'),('200-500','₹200–₹500'),('500-1000','₹500–₹1000'),('1000+','Above ₹1000')] %}<div class="option-item"><input type="radio" name="budget-option" value="{{ value }}" id="budget_{{ loop.index }}"><label for="budget_{{ loop.index }}">{{ label }}</label></div>{% endfor %}
+</div></div>
+<div class="mb-5"><label class="form-label">✨ Ambience</label><div class="option-grid">
+{% for option in ['Casual','Family','Rooftop','Café','Fine Dining','Party / Lively'] %}<div class="option-item"><input type="checkbox" class="ambience" value="{{ option }}" id="ambience_{{ loop.index }}"><label for="ambience_{{ loop.index }}">{{ option }}</label></div>{% endfor %}
+</div></div>
+<div class="mb-5"><label class="form-label">Common availability</label>
+<div class="row g-3">
+<div class="col-sm-6"><label for="availableFromClock" class="form-label">Free from</label><div class="input-group"><input type="text" inputmode="numeric" class="form-control" id="availableFromClock" placeholder="9:00" pattern="^(0?[1-9]|1[0-2]):[0-5][0-9]$" aria-label="Free from hour and minute" required><select class="form-select" id="availableFromPeriod" aria-label="Free from AM or PM"><option>AM</option><option>PM</option></select></div></div>
+<div class="col-sm-6"><label for="availableUntilClock" class="form-label">Free until</label><div class="input-group"><input type="text" inputmode="numeric" class="form-control" id="availableUntilClock" placeholder="5:00" pattern="^(0?[1-9]|1[0-2]):[0-5][0-9]$" aria-label="Free until hour and minute" required><select class="form-select" id="availableUntilPeriod" aria-label="Free until AM or PM"><option>AM</option><option>PM</option></select></div></div>
+</div>
+<div class="form-text">Use 12-hour time, such as 9:00 AM to 5:30 PM. DineMatch finds the overlapping window shared by everyone.</div></div>
+<button type="submit" class="btn btn-dine btn-lg w-100">Find My Best Matches <span class="ms-2">✨</span></button>
+</form></div></div></div></main>
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+<script>
+document.getElementById('preferencesForm').addEventListener('submit', async function (event) {
+  event.preventDefault();
+  const button = this.querySelector('button');
+  const budget = document.querySelector('input[name="budget-option"]:checked')?.value;
+  const taste = document.querySelector('input[name="taste-option"]:checked')?.value;
+  const dietary = document.querySelector('input[name="dietary-option"]:checked')?.value;
+  const cuisine = Array.from(document.querySelectorAll('.cuisine:checked')).map(input => input.value);
+  const ambience = Array.from(document.querySelectorAll('.ambience:checked')).map(input => input.value);
+  function to24Hour(clock, period) {
+    const match = clock.trim().match(/^(0?[1-9]|1[0-2]):([0-5][0-9])$/);
+    if (!match) return '';
+    let hour = Number(match[1]) % 12;
+    if (period === 'PM') hour += 12;
+    return `${String(hour).padStart(2, '0')}:${match[2]}`;
+  }
+  const availableFrom = to24Hour(document.getElementById('availableFromClock').value, document.getElementById('availableFromPeriod').value);
+  const availableUntil = to24Hour(document.getElementById('availableUntilClock').value, document.getElementById('availableUntilPeriod').value);
+  if (!budget || !taste || !dietary || !cuisine.length || !ambience.length || !availableFrom || !availableUntil || availableUntil <= availableFrom) { showToast('Enter your preferences and a valid free time range.', 'warning'); return; }
+  const foodType = {'Vegetarian':'veg','Non-Vegetarian':'non-veg','Vegan':'vegan','Eggitarian':'eggitarian','No Preference':'any'}[dietary];
+  setButtonLoading(button, true);
+  const data = await API.submitPreferences({budget, cuisine, taste, food_type: foodType, restaurant_type: ambience, dietary_requirement: dietary, mood: ambience[0], availability: {start: availableFrom, end: availableUntil}});
+  setButtonLoading(button, false);
+  if (!data.success) { showToast(data.error || 'Could not save preferences.', 'danger'); return; }
+  showToast('Preferences saved! Finding your matches...', 'success');
+  setTimeout(() => { window.location.href = `/group/${data.group_id}/summary`; }, 600);
+});
+</script>
+</body></html>

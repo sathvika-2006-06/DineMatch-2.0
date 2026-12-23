@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0">
+
+<title>Group Voting | DineMatch</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+rel="stylesheet">
+
+<link rel="stylesheet"
+href="{{ url_for('static', filename='style.css') }}">
+
+</head>
+
+<body data-group-id="{{ group.id }}">
+
+<nav class="navbar dm-navbar">
+
+<div class="container py-2">
+
+<a class="brand" href="/">
+<span class="brand-icon">🍽️</span>
+DineMatch
+</a>
+
+<span class="badge rounded-pill text-bg-light">
+🗳️ Voting
+</span>
+
+</div>
+
+</nav>
+
+
+<div class="page-shell">
+
+<div class="container">
+
+<div class="page-header text-center">
+
+<div class="hero-badge mb-3">
+STEP 04 · VOTE
+</div>
+
+<h1>
+Make the final call.
+</h1>
+
+<p>
+Each member gets one vote from the three finalists chosen by the group match. Choose wisely 😋
+</p>
+
+</div>
+
+
+<div class="row g-4">
+
+{% for member in members %}
+
+<div class="col-lg-6">
+
+<div class="vote-card">
+
+<div class="d-flex align-items-center gap-3 mb-4">
+
+<div class="avatar">
+{{ member.name[0]|upper }}
+</div>
+
+<div>
+
+<h5 class="fw-bold mb-1">
+{{ member.name }}'s Choice
+</h5>
+
+<small class="text-muted">
+Select your favourite restaurant
+</small>
+
+</div>
+
+</div>
+
+
+<div id="member-{{ member.id }}-votes">
+
+{% for restaurant in restaurants %}
+
+<label
+class="vote-option"
+for="vote-{{ member.id }}-{{ restaurant.id }}">
+
+<input
+class="vote-radio"
+type="radio"
+name="member-{{ member.id }}"
+value="{{ restaurant.id }}"
+id="vote-{{ member.id }}-{{ restaurant.id }}">
+
+<div class="flex-grow-1">
+
+<div class="fw-bold">
+{{ restaurant.name }}
+</div>
+
+<div class="small text-muted">
+
+₹{{ restaurant.cost }}
+&nbsp; · &nbsp;
+⭐ {{ restaurant.rating }}
+
+</div>
+
+</div>
+
+</label>
+
+{% endfor %}
+
+</div>
+
+
+<button
+class="btn btn-dine w-100 mt-3"
+data-member-id="{{ member.id }}">
+
+Submit Vote
+
+</button>
+
+</div>
+
+</div>
+
+{% endfor %}
+
+</div>
+
+{% if not restaurants %}
+<div class="alert alert-warning">No finalists yet. Go back to recommendations to generate the top three real restaurants.</div>
+{% endif %}
+
+
+<!-- LIVE RESULTS -->
+
+<div class="mt-5">
+
+<div class="text-center mb-4">
+
+<div class="hero-badge mb-3">
+LIVE RESULTS
+</div>
+
+<h2 class="section-title">
+Who's winning?
+</h2>
+
+</div>
+
+
+<div id="voteResults"
+class="row g-3">
+
+</div>
+
+</div>
+
+
+<div class="text-center mt-5">
+
+<a
+href="/group/{{ group.id }}/result"
+class="btn btn-soft btn-lg">
+
+🏆 See Final Result
+
+</a>
+
+</div>
+
+</div>
+
+</div>
+
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+
+<script>
+
+const GROUP_ID = Number(document.body.dataset.groupId);
+
+
+async function submitVote(memberId) {
+
+const selected =
+document.querySelector(
+`input[name="member-${memberId}"]:checked`
+);
+
+
+if (!selected) {
+
+showToast(
+'Please select a restaurant first.',
+'warning'
+);
+
+return;
+
+}
+
+
+const data =
+await API.submitVote(
+GROUP_ID,
+memberId,
+selected.value
+);
+
+
+if (data.success) {
+
+showToast(
+'Vote submitted successfully!',
+'success'
+);
+
+updateVotes();
+
+} else {
+
+showToast(
+data.error || 'Unable to submit vote.',
+'danger'
+);
+
+}
+
+}
+
+
+async function updateVotes() {
+
+const votes =
+await API.getVotes(GROUP_ID);
+
+
+if (votes.error) {
+return;
+}
+
+
+const container =
+document.getElementById('voteResults');
+
+
+const entries =
+Object.entries(votes);
+
+
+if (entries.length === 0) {
+
+container.innerHTML = `
+
+<div class="col-12">
+
+<div class="glass-card">
+
+<div class="card-body-xl text-center">
+
+<div style="font-size:3rem">
+🗳️
+</div>
+
+<h5 class="fw-bold mt-3">
+No votes yet
+</h5>
+
+<p class="text-muted mb-0">
+Be the first to choose!
+</p>
+
+</div>
+
+</div>
+
+</div>
+
+`;
+
+return;
+
+}
+
+
+const maxVotes =
+Math.max(
+...entries.map(x => x[1])
+);
+
+
+container.innerHTML =
+entries.map(([restaurant, count]) => {
+
+const percentage =
+maxVotes > 0
+? (count / maxVotes) * 100
+: 0;
+
+return `
+
+<div class="col-md-6">
+
+<div class="glass-card p-4">
+
+<div class="d-flex justify-content-between mb-2">
+
+<strong>
+${restaurant}
+</strong>
+
+<span class="badge rounded-pill text-bg-light">
+${count} vote${count !== 1 ? 's' : ''}
+</span>
+
+</div>
+
+<div class="progress-wrap">
+
+<div
+class="progress-bar-dine"
+style="width:${percentage}%">
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+`;
+
+}).join('');
+
+}
+
+
+updateVotes();
+
+document.querySelectorAll('[data-member-id]').forEach(button => {
+    button.addEventListener('click', () => submitVote(Number(button.dataset.memberId)));
+});
+
+startPolling(
+updateVotes,
+3000
+);
+
+</script>
+
+</body>
+</html>
