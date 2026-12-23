@@ -186,7 +186,7 @@ Cuisine:  {{ item.restaurant.cuisine }}
 <span class="badge rounded-pill {% if item.budget_feasible %}text-bg-success{% else %}text-bg-warning{% endif %}">{% if item.budget_feasible %}Fits every budget{% elif not item.restaurant.cost_known %}Price unknown{% else %}Over a member budget{% endif %}</span>
 
 <span class="badge rounded-pill text-bg-light">
-{% if item.restaurant.rating %}Rating: {{ "%.1f"|format(item.restaurant.rating) }}/5{% if item.restaurant.source == 'google_places' and item.restaurant.review_count %} | {{ item.restaurant.review_count }} reviews{% else %} | {% endif %}{% else %}Rating not available{% endif %}
+{% if item.restaurant.rating and item.restaurant.source == 'google_places' and item.restaurant.review_count %}Rating: {{ "%.1f"|format(item.restaurant.rating) }}/5 | {{ item.restaurant.review_count }} reviews{% else %}Rating not available{% endif %}
 </span>
 
 </div>

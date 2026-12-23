@@ -1045,15 +1045,12 @@ def recommendations(group_id):
                  if restaurant.cost_known else 'Per-person cost unavailable'),
                 (f"Google rating: {restaurant.rating:.1f}/5 from {restaurant.review_count:,} reviews"
                  if restaurant.source == 'google_places' and restaurant.review_count else
-                 f"Sample rating: {restaurant.rating:.1f}/5 (no verified rating available)"),
+                 "No verified customer rating available"),
                 taste_reason,
                 f"About {distance_km:.1f} km from the selected locality centre" if distance_km is not None else 'In the selected search area',
                 f"Suitable venue type for {group.occasion.lower()}" if occasion_fit else f"Venue type is a weaker fit for {group.occasion.lower()}"
             ]
         })
-
-    # Sample ratings are display-only and must not affect recommendation scores.
-    assign_sample_ratings(restaurants)
 
     # The three strongest preference matches are the only finalists that can
     # be voted on. Save that group-specific shortlist for the voting route.

@@ -113,7 +113,7 @@ id="vote-{{ member.id }}-{{ restaurant.id }}">
 
 INR {{ restaurant.cost }}
 &nbsp; | &nbsp;
-{% if restaurant.rating %}Rating: {{ "%.1f"|format(restaurant.rating) }}/5{% if restaurant.review_count %} | {{ restaurant.review_count }} reviews{% else %} | sample{% endif %}{% else %}Rating not available{% endif %}
+{% if restaurant.rating and restaurant.review_count %}Rating: {{ "%.1f"|format(restaurant.rating) }}/5 | {{ restaurant.review_count }} reviews{% elif restaurant.rating %}Rating: {{ "%.1f"|format(restaurant.rating) }}/5{% else %}Rating not available{% endif %}
 
 </div>
 
