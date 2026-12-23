@@ -501,6 +501,7 @@ a {
 
 .top-pick {
     border: 2px solid var(--primary);
+    padding-top: 62px;
 }
 
 .top-badge {
@@ -513,6 +514,15 @@ a {
     border-radius: 999px;
     font-size: .75rem;
     font-weight: 800;
+    letter-spacing: .04em;
+}
+
+.top-pick .text-muted {
+    color: #514943 !important;
+}
+
+.top-pick .small {
+    line-height: 1.5;
 }
 
 .restaurant-icon {

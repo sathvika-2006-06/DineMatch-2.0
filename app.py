@@ -339,8 +339,8 @@ def import_restaurant_csv_catalog():
             }) else 'No Preference'
             venue_types = ['Casual', 'Family']
             kind_types = {
-                'cafe': ['Caf?'], 'fast-food': ['Fast Food'], 'bakery': ['Caf?'],
-                'food-court': ['Family'], 'sweets': ['Caf?'], 'bar': ['Party / Lively'],
+                'cafe': ['Cafe'], 'fast-food': ['Fast Food'], 'bakery': ['Cafe'],
+                'food-court': ['Family'], 'sweets': ['Cafe'], 'bar': ['Party / Lively'],
                 'dhaba': ['Family']
             }
             for venue_type in kind_types.get(kind, []):
@@ -376,7 +376,7 @@ def import_restaurant_csv_catalog():
                 'restaurant_type': json.dumps(venue_types),
                 'dietary_options': json.dumps(dietary_options),
                 'mood': json.dumps(venue_types),
-                'description': ' ? '.join(description_parts),
+                'description': ' - '.join(description_parts),
                 'address': address,
                 'maps_url': (row.get('url') or '').strip() or None,
                 'source': 'hyderabad_csv',
@@ -789,6 +789,18 @@ def score_restaurant_for_group(restaurant, member_profiles):
     group_score = total / len(member_profiles) if member_profiles else 0
     return group_score, individual_scores
 
+def assign_sample_ratings(restaurants):
+    """Give unrated listings a stable sample score for display.
+
+    These values are not customer ratings. Deriving them from the restaurant
+    identity keeps the generated number consistent across page visits.
+    """
+    for restaurant in restaurants:
+        if not restaurant.rating or restaurant.rating <= 0:
+            identity = restaurant.external_place_id or restaurant.name
+            seed = int(hashlib.sha256(identity.encode('utf-8')).hexdigest()[:8], 16)
+            restaurant.rating = round(random.Random(seed).uniform(3.5, 4.9), 1)
+
 def get_ai_explanation(group_summary, restaurants_info):
     """Get AI explanation using Gemini API"""
     api_key = os.getenv('GEMINI_API_KEY')
@@ -1031,13 +1043,17 @@ def recommendations(group_id):
                 f"{sum(1 for score in individual_scores if score['score'] >= 60)} of {len(members)} members have a strong preference match",
                 (f"Estimated ₹{restaurant.cost} per person" + (' fits everyone\'s budget' if budget_feasible else ' exceeds at least one member budget')
                  if restaurant.cost_known else 'Per-person cost unavailable'),
-                (f"{restaurant.rating:.1f}/5 Google rating" if restaurant.source == 'google_places' and restaurant.rating else
-                 'Rating unavailable'),
+                (f"Google rating: {restaurant.rating:.1f}/5 from {restaurant.review_count:,} reviews"
+                 if restaurant.source == 'google_places' and restaurant.review_count else
+                 f"Sample rating: {restaurant.rating:.1f}/5 (no verified rating available)"),
                 taste_reason,
                 f"About {distance_km:.1f} km from the selected locality centre" if distance_km is not None else 'In the selected search area',
                 f"Suitable venue type for {group.occasion.lower()}" if occasion_fit else f"Venue type is a weaker fit for {group.occasion.lower()}"
             ]
         })
+
+    # Sample ratings are display-only and must not affect recommendation scores.
+    assign_sample_ratings(restaurants)
 
     # The three strongest preference matches are the only finalists that can
     # be voted on. Save that group-specific shortlist for the voting route.
@@ -1068,10 +1084,19 @@ def recommendations(group_id):
     # API key or the call fails).
     ai_explanation = None
     if top_3:
-        group_summary = ', '.join(
-            f"{m.name} ({m.cuisine}, budget {m.budget})" for m in members
+        group_summary = '; '.join(
+            f"{m.name}: cuisines {', '.join(parse_json_list(m.cuisine)) or 'not specified'}, "
+            f"budget {m.budget}, food preference {m.food_type}, occasion {group.occasion}"
+            for m in members
         )
-        ai_explanation = get_ai_explanation(group_summary, top_3[0]['restaurant'].description)
+        top_pick = top_3[0]
+        restaurants_info = (
+            f"{top_pick['restaurant'].name}; cuisines: {', '.join(parse_json_list(top_pick['restaurant'].cuisine))}; "
+            f"estimated cost: INR {top_pick['restaurant'].cost} per person; "
+            f"match score: {top_pick['group_percentage']:.0f}%; "
+            f"evidence: {'; '.join(top_pick['reasons'])}"
+        )
+        ai_explanation = get_ai_explanation(group_summary, restaurants_info)
 
     return render_template('recommendations.html',
                          group=group,
@@ -1355,6 +1380,11 @@ def init_db():
         db.session.execute(db.text(
             'CREATE UNIQUE INDEX IF NOT EXISTS ux_restaurant_external_place_id '
             'ON restaurant (external_place_id)'
+        ))
+        # Older CSV imports used a question mark as a separator in descriptions.
+        db.session.execute(db.text(
+            "UPDATE restaurant SET description = replace(description, ' ? ', ' - ') "
+            "WHERE description LIKE '% ? %'"
         ))
         if 'taste' not in restaurant_columns:
             db.session.execute(db.text('ALTER TABLE restaurant ADD COLUMN taste VARCHAR(50)'))

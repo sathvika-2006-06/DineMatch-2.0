@@ -112,7 +112,7 @@ Rating
 <br>
 
 <strong>
-⭐ {{ winner.rating }}
+{% if winner.rating %}⭐ {{ "%.1f"|format(winner.rating) }}/5{% if winner.review_count %} · {{ winner.review_count }} reviews{% else %} · sample{% endif %}{% else %}Rating not available{% endif %}
 </strong>
 
 </div>

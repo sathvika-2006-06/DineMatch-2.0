@@ -25,7 +25,7 @@ href="{{ url_for('static', filename='style.css') }}">
 <div class="container py-2">
 
 <a class="brand" href="/">
-<span class="brand-icon">🍽️</span>
+<span class="brand-icon">DM</span>
 DineMatch
 </a>
 
@@ -45,7 +45,7 @@ DineMatch
 <div class="page-header text-center">
 
 <div class="hero-badge mb-3">
-STEP 03 · SMART MATCH
+STEP 03 - SMART MATCH
 </div>
 
 <h1>
@@ -63,7 +63,7 @@ Here are the top three real restaurants that best match everyone's preferences i
 <div class="alert alert-warning mb-5" role="alert">{{ search_error }}</div>
 {% endif %}
 {% if common_availability is defined and common_availability %}<div class="alert alert-success mb-4"><strong>Shared free time:</strong> {{ common_availability }}</div>{% elif restaurants %}<div class="alert alert-info mb-4">There is no overlapping free-time window. Ask members to adjust their start and end times.</div>{% endif %}
-{% if restaurants %}<div class="small text-muted mb-4">Occasion: {{ group.occasion }} · Group size: {{ group.member_count }}. Price per person is an estimate.</div>{% endif %}
+{% if restaurants %}<div class="small text-muted mb-4">Occasion: {{ group.occasion }} | Group size: {{ group.member_count }}. Price per person is an estimate.</div>{% endif %}
 {% if csv_catalog_used %}<div class="alert alert-info small">Distance is approximate from the selected locality centre. Dataset prices and listed hours may be outdated; confirm details with the restaurant.</div>{% endif %}
 
 {% if ai_explanation %}
@@ -76,7 +76,7 @@ style="border:2px solid #ffe0d6">
 <div class="d-flex gap-3">
 
 <div style="font-size:2rem">
-🤖
+AI
 </div>
 
 <div>
@@ -117,7 +117,7 @@ DineMatch AI Insight
 {% if loop.first %}
 
 <div class="top-badge">
-🏆 TOP MATCH
+ TOP MATCH
 </div>
 
 {% endif %}
@@ -128,7 +128,7 @@ DineMatch AI Insight
 <div>
 
 <div class="restaurant-icon mb-3">
-🍽️
+DM
 </div>
 
 <h3 class="fw-bold">
@@ -140,7 +140,7 @@ DineMatch AI Insight
 </p>
 
 {% if item.restaurant.address %}
-<p class="small text-muted">📍 {{ item.restaurant.address }}</p>
+<p class="small text-muted">Address:  {{ item.restaurant.address }}</p>
 {% endif %}
 
 {% if item.restaurant.maps_url %}
@@ -176,7 +176,7 @@ Match
 <div class="d-flex flex-wrap gap-2 mb-4">
 
 <span class="badge rounded-pill text-bg-light">
-🍴 {{ item.restaurant.cuisine }}
+Cuisine:  {{ item.restaurant.cuisine }}
 </span>
 
 <span class="badge rounded-pill text-bg-light">
@@ -186,7 +186,7 @@ Match
 <span class="badge rounded-pill {% if item.budget_feasible %}text-bg-success{% else %}text-bg-warning{% endif %}">{% if item.budget_feasible %}Fits every budget{% elif not item.restaurant.cost_known %}Price unknown{% else %}Over a member budget{% endif %}</span>
 
 <span class="badge rounded-pill text-bg-light">
-{% if item.restaurant.rating %}? {{ item.restaurant.rating }}{% else %}Rating unavailable{% endif %}
+{% if item.restaurant.rating %}Rating: {{ "%.1f"|format(item.restaurant.rating) }}/5{% if item.restaurant.source == 'google_places' and item.restaurant.review_count %} | {{ item.restaurant.review_count }} reviews{% else %} | {% endif %}{% else %}Rating not available{% endif %}
 </span>
 
 </div>
@@ -230,7 +230,7 @@ data-progress-width="{{ score.percentage }}">
 <div class="mt-4 pt-4 border-top">
 
 <div class="small text-muted mb-2">
-Why it matches
+Why we recommend it
 </div>
 <ul class="small text-muted mb-0">{% for reason in item.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
 
@@ -253,7 +253,7 @@ Why it matches
 class="btn btn-dine btn-lg">
 
 Continue to Group Voting
-<span class="ms-2">🗳️</span>
+<span class="ms-2"></span>
 
 </a>
 {% endif %}

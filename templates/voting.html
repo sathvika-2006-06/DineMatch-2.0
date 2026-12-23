@@ -25,12 +25,12 @@ href="{{ url_for('static', filename='style.css') }}">
 <div class="container py-2">
 
 <a class="brand" href="/">
-<span class="brand-icon">🍽️</span>
+<span class="brand-icon">DM</span>
 DineMatch
 </a>
 
 <span class="badge rounded-pill text-bg-light">
-🗳️ Voting
+ Voting
 </span>
 
 </div>
@@ -45,7 +45,7 @@ DineMatch
 <div class="page-header text-center">
 
 <div class="hero-badge mb-3">
-STEP 04 · VOTE
+STEP 04 - VOTE
 </div>
 
 <h1>
@@ -53,7 +53,7 @@ Make the final call.
 </h1>
 
 <p>
-Each member gets one vote from the three finalists chosen by the group match. Choose wisely 😋
+Each member gets one vote from the three finalists chosen by the group match. Choose wisely 
 </p>
 
 </div>
@@ -111,9 +111,9 @@ id="vote-{{ member.id }}-{{ restaurant.id }}">
 
 <div class="small text-muted">
 
-₹{{ restaurant.cost }}
-&nbsp; · &nbsp;
-⭐ {{ restaurant.rating }}
+INR {{ restaurant.cost }}
+&nbsp; | &nbsp;
+{% if restaurant.rating %}Rating: {{ "%.1f"|format(restaurant.rating) }}/5{% if restaurant.review_count %} | {{ restaurant.review_count }} reviews{% else %} | sample{% endif %}{% else %}Rating not available{% endif %}
 
 </div>
 
@@ -178,7 +178,7 @@ class="row g-3">
 href="/group/{{ group.id }}/result"
 class="btn btn-soft btn-lg">
 
-🏆 See Final Result
+ See Final Result
 
 </a>
 
@@ -275,7 +275,7 @@ container.innerHTML = `
 <div class="card-body-xl text-center">
 
 <div style="font-size:3rem">
-🗳️
+
 </div>
 
 <h5 class="fw-bold mt-3">
